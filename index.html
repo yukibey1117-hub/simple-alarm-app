@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alarm App</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0f0f0f;
+      color: #f0f0f0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .container {
+      width: 360px;
+      padding: 40px 32px;
+      background: #1a1a1a;
+      border-radius: 24px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      color: #888;
+      text-transform: uppercase;
+      margin-bottom: 32px;
+    }
+
+    /* 現在時刻 */
+    #clock {
+      font-size: 64px;
+      font-weight: 200;
+      letter-spacing: -2px;
+      margin-bottom: 40px;
+      color: #f0f0f0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* アラーム設定エリア */
+    .alarm-set {
+      margin-bottom: 24px;
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      color: #666;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+
+    input[type="time"] {
+      background: #2a2a2a;
+      border: 1px solid #333;
+      border-radius: 12px;
+      color: #f0f0f0;
+      font-size: 36px;
+      font-weight: 300;
+      padding: 12px 20px;
+      text-align: center;
+      width: 100%;
+      outline: none;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+
+    input[type="time"]:focus {
+      border-color: #555;
+    }
+
+    /* ボタン */
+    .btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+      letter-spacing: 0.03em;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-set {
+      background: #f0f0f0;
+      color: #0f0f0f;
+      margin-bottom: 12px;
+    }
+
+    .btn-set:hover {
+      opacity: 0.85;
+    }
+
+    .btn-cancel {
+      background: #2a2a2a;
+      color: #888;
+      border: 1px solid #333;
+    }
+
+    .btn-cancel:hover {
+      background: #333;
+      color: #f0f0f0;
+    }
+
+    /* ステータス表示 */
+    #status {
+      margin-top: 24px;
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-size: 14px;
+    }
+
+    .status-badge.active {
+      background: #1a2a1a;
+      color: #4caf50;
+      border: 1px solid #2a4a2a;
+    }
+
+    .status-badge.ringing {
+      background: #2a1a1a;
+      color: #ff6b6b;
+      border: 1px solid #4a2a2a;
+      animation: pulse 0.8s infinite alternate;
+    }
+
+    @keyframes pulse {
+      from { opacity: 1; }
+      to { opacity: 0.5; }
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    /* アラーム鳴動時のオーバーレイ */
+    #overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(255, 107, 107, 0.08);
+      z-index: 10;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #overlay.show {
+      display: flex;
+    }
+
+    .alarm-modal {
+      background: #1a1a1a;
+      border: 1px solid #4a2a2a;
+      border-radius: 24px;
+      padding: 48px 40px;
+      text-align: center;
+      animation: shake 0.5s infinite;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+
+    .alarm-icon {
+      font-size: 56px;
+      margin-bottom: 16px;
+    }
+
+    .alarm-modal h2 {
+      font-size: 22px;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .alarm-time-display {
+      font-size: 42px;
+      font-weight: 200;
+      color: #ff6b6b;
+      margin-bottom: 32px;
+    }
+
+    .btn-stop {
+      background: #ff6b6b;
+      color: #fff;
+      padding: 14px 48px;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+
+    .btn-stop:hover {
+      opacity: 0.85;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <h1>Alarm</h1>
+
+    <div id="clock">00:00:00</div>
+
+    <div class="alarm-set">
+      <label for="alarmTime">アラーム時刻を設定</label>
+      <input type="time" id="alarmTime" />
+    </div>
+
+    <button class="btn btn-set" id="btnSet">アラームをセット</button>
+    <button class="btn btn-cancel" id="btnCancel" style="display:none;">キャンセル</button>
+
+    <div id="status"></div>
+  </div>
+
+  <!-- 鳴動モーダル -->
+  <div id="overlay">
+    <div class="alarm-modal">
+      <div class="alarm-icon">⏰</div>
+      <h2>アラーム！</h2>
+      <div class="alarm-time-display" id="ringTimeDisplay"></div>
+      <button class="btn-stop" id="btnStop">止める</button>
+    </div>
+  </div>
+
+  <script>
+    // --- 現在時刻の更新 ---
+    function updateClock() {
+      const now = new Date();
+      const h = String(now.getHours()).padStart(2, "0");
+      const m = String(now.getMinutes()).padStart(2, "0");
+      const s = String(now.getSeconds()).padStart(2, "0");
+      document.getElementById("clock").textContent = `${h}:${m}:${s}`;
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // --- アラーム状態 ---
+    let alarmTime = null;       // "HH:MM" 形式
+    let audioCtx = null;
+    let alarmNodes = [];        // 再生中のノード
+    let alarmFired = false;
+
+    const btnSet    = document.getElementById("btnSet");
+    const btnCancel = document.getElementById("btnCancel");
+    const btnStop   = document.getElementById("btnStop");
+    const statusEl  = document.getElementById("status");
+    const overlay   = document.getElementById("overlay");
+
+    // --- ビープ音生成 (Web Audio API) ---
+    function startBeep() {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+      function playTone(freq, startTime, duration) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.4, startTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, startTime + duration);
+        osc.start(startTime);
+        osc.stop(startTime + duration);
+        alarmNodes.push(osc);
+      }
+
+      // 繰り返しパターン
+      let t = audioCtx.currentTime;
+      for (let i = 0; i < 20; i++) {
+        playTone(880, t, 0.2);
+        playTone(1100, t + 0.25, 0.2);
+        t += 0.8;
+      }
+    }
+
+    function stopBeep() {
+      if (audioCtx) {
+        audioCtx.close();
+        audioCtx = null;
+        alarmNodes = [];
+      }
+    }
+
+    // --- アラームセット ---
+    btnSet.addEventListener("click", () => {
+      const val = document.getElementById("alarmTime").value;
+      if (!val) {
+        alert("時刻を選択してください。");
+        return;
+      }
+      alarmTime = val;
+      alarmFired = false;
+      btnSet.style.display = "none";
+      btnCancel.style.display = "block";
+      setStatus("active", `${alarmTime} にアラームをセット`);
+    });
+
+    // --- キャンセル ---
+    btnCancel.addEventListener("click", cancelAlarm);
+
+    function cancelAlarm() {
+      alarmTime = null;
+      alarmFired = false;
+      btnSet.style.display = "block";
+      btnCancel.style.display = "none";
+      statusEl.innerHTML = "";
+    }
+
+    // --- 止める ---
+    btnStop.addEventListener("click", () => {
+      stopBeep();
+      overlay.classList.remove("show");
+      cancelAlarm();
+    });
+
+    // --- 毎秒チェック ---
+    setInterval(() => {
+      if (!alarmTime || alarmFired) return;
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, "0");
+      const mm = String(now.getMinutes()).padStart(2, "0");
+      const current = `${hh}:${mm}`;
+      if (current === alarmTime && now.getSeconds() === 0) {
+        alarmFired = true;
+        fireAlarm();
+      }
+    }, 500);
+
+    function fireAlarm() {
+      document.getElementById("ringTimeDisplay").textContent = alarmTime;
+      overlay.classList.add("show");
+      setStatus("ringing", "アラーム鳴動中！");
+      startBeep();
+    }
+
+    function setStatus(type, message) {
+      statusEl.innerHTML = `
+        <span class="status-badge ${type}">
+          <span class="dot"></span>${message}
+        </span>`;
+    }
+  </script>
+
+</body>
+</html>
